@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07152d">
+<title>과학 탐험 연구소</title>
+<style>
+:root{color-scheme:dark;--bg:#07152d;--panel:#102344;--line:#254368;--cyan:#62e6dc;--blue:#79aaff;--text:#edf5ff;--muted:#a9bdd8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#183c69 0,transparent 34%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;line-height:1.6}
+header{max-width:1100px;margin:auto;padding:28px 22px 14px}.eyebrow{color:var(--cyan);font-size:.8rem;font-weight:800;letter-spacing:.14em}h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.15;margin:8px 0}header p{color:var(--muted);max-width:650px}
+main{max-width:1100px;margin:auto;padding:16px 22px 60px}.tabs{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 20px}.tab,button{border:1px solid var(--line);background:#132b4d;color:var(--text);padding:10px 15px;border-radius:12px;font:inherit;cursor:pointer}.tab[aria-selected=true],button.primary{background:var(--cyan);color:#05212c;border-color:var(--cyan);font-weight:800}.tab:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.panel{background:linear-gradient(145deg,#12294a,#0c1d37);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 50px #0003}.sim{display:grid;grid-template-columns:1.1fr .9fr;gap:22px}.visual{min-height:310px;background:linear-gradient(180deg,#173a60,#0b2941);border:1px solid #315678;border-radius:18px;display:grid;place-items:center;position:relative;overflow:hidden;padding:20px;text-align:center}.sun{font-size:3.2rem;filter:drop-shadow(0 0 18px #ffdf70)}.plant{font-size:6rem;line-height:1.2}.bubble{display:inline-block;background:#163f55;border:1px solid #3c8c91;border-radius:999px;padding:5px 10px;margin:4px;color:#b7fff4;font-size:.9rem}.controls{display:grid;gap:16px;align-content:start}.control{background:#0a1a31;border:1px solid var(--line);padding:14px;border-radius:14px}.control label{display:flex;justify-content:space-between;gap:12px;font-weight:700}.control input{width:100%;accent-color:var(--cyan);margin-top:12px}.result{border-left:3px solid var(--cyan);padding:10px 14px;background:#0b2038;border-radius:0 12px 12px 0}.result strong{color:var(--cyan);font-size:1.5rem}.hint{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}.mini{background:#0a1a31;border:1px solid var(--line);border-radius:15px;padding:15px}.mini b{color:var(--cyan)}footer{max-width:1100px;margin:auto;padding:0 22px 35px;color:var(--muted);font-size:.85rem}
+@media(max-width:760px){.sim{grid-template-columns:1fr}.visual{min-height:240px}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">INTERACTIVE SCIENCE LAB</div><h1>🔬 과학 탐험 연구소</h1><p>직접 값을 바꾸고 결과를 관찰해 봐요. 실험하고, 예측하고, 과학 원리를 발견하는 인터랙티브 학습 공간입니다.</p></header>
+<main>
+<nav class="tabs" aria-label="시뮬레이션 선택">
+<button class="tab" data-tab="photo" aria-selected="true">🌱 광합성 실험</button>
+<button class="tab" data-tab="gravity" aria-selected="false">🪐 중력 실험</button>
+<button class="tab" data-tab="matter" aria-selected="false">💧 물질의 상태</button>
+</nav>
+<section class="panel" id="photo">
+<h2>🌱 광합성 실험실</h2><p class="hint">빛과 이산화탄소의 양을 바꾸면 광합성 속도가 어떻게 달라질까요?</p>
+<div class="sim"><div class="visual" aria-live="polite"><div><div class="sun" id="sun">☀️</div><div class="plant">🌿</div><div><span class="bubble">물 H₂O</span><span class="bubble">이산화탄소 CO₂</span></div><div class="bubble">포도당 + 산소 생성</div></div></div>
+<div class="controls">
+<div class="control"><label for="light">햇빛 세기 <output id="lightOut">70%</output></label><input id="light" type="range" min="0" max="100" value="70"></div>
+<div class="control"><label for="co2">이산화탄소 농도 <output id="co2Out">60%</output></label><input id="co2" type="range" min="0" max="100" value="60"></div>
+<div class="result"><div class="hint">예상 광합성 속도 (학습용 모형)</div><strong id="photoRate">60%</strong><div class="hint" id="photoText">빛과 이산화탄소가 충분해요.</div></div>
+</div></div>
+<div class="cards"><div class="mini"><b>필요한 것</b><br>햇빛 · 물 · 이산화탄소</div><div class="mini"><b>만들어지는 것</b><br>포도당 · 산소</div><div class="mini"><b>핵심 원리</b><br>빛에너지를 화학 에너지로 저장해요.</div></div>
+</section>
+<section class="panel" id="gravity" hidden><h2>🪐 중력 실험실</h2><p class="hint">행성의 중력 가속도를 바꾸고 같은 물체의 무게를 비교해 봐요.</p><div class="sim"><div class="visual"><div><div style="font-size:6rem" id="planet">🌍</div><div class="bubble" id="planetName">지구</div></div></div><div class="controls"><div class="control"><label for="mass">물체의 질량 <output id="massOut">5 kg</output></label><input id="mass" type="range" min="1" max="20" value="5"></div><div class="control"><label for="g">중력 가속도 <output id="gOut">9.8 m/s²</output></label><input id="g" type="range" min="1" max="25" step=".1" value="9.8"></div><div class="result"><div class="hint">물체에 작용하는 무게 (힘)</div><strong id="weight">49.0 N</strong><div class="hint">무게 = 질량 × 중력 가속도</div></div><button id="earth" class="primary">지구 중력으로 초기화</button></div></div></section>
+<section class="panel" id="matter" hidden><h2>💧 물질의 상태 실험실</h2><p class="hint">온도를 조절하고 물의 상태 변화를 관찰해 봐요.</p><div class="sim"><div class="visual"><div><div style="font-size:6rem" id="matterIcon">🧊</div><div class="bubble" id="matterState">고체</div></div></div><div class="controls"><div class="control"><label for="temp">온도 <output id="tempOut">-10°C</output></label><input id="temp" type="range" min="-20" max="120" value="-10"></div><div class="result"><div class="hint">현재 물의 상태</div><strong id="stateBig">고체</strong><div class="hint" id="matterExplain">물이 얼음으로 존재해요.</div></div><div class="hint">※ 일반적인 대기압에서의 물을 단순화한 모형이에요.</div></div></div></section>
+</main>
+<footer>과학 탐험 연구소 · 학교 학습을 위한 간단한 시뮬레이션입니다. 실제 자연 현상은 더 복잡할 수 있어요.</footer>
+<script>
+const $=id=>document.getElementById(id);
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',String(b===btn)));['photo','gravity','matter'].forEach(id=>$(id).hidden=id!==btn.dataset.tab)}));
+function photo(){const l=+$('light').value,c=+$('co2').value;const rate=Math.round(Math.min(l,c)*.75+Math.max(l,c)*.25);$('lightOut').textContent=l+'%';$('co2Out').textContent=c+'%';$('photoRate').textContent=rate+'%';$('photoText').textContent=rate<25?'빛이나 이산화탄소가 부족해요.':rate<65?'조건을 더 높이면 광합성이 활발해질 수 있어요.':'빛과 이산화탄소가 충분해요.';$('sun').style.opacity=.35+l/155}
+['light','co2'].forEach(id=>$(id).addEventListener('input',photo));photo();
+function gravity(){const m=+$('mass').value,g=+$('g').value;$('massOut').textContent=m+' kg';$('gOut').textContent=g.toFixed(1)+' m/s²';$('weight').textContent=(m*g).toFixed(1)+' N';$('planet').textContent=g<4?'🌙':g<8?'🔴':g<12?'🌍':'🪐';$('planetName').textContent=g<4?'낮은 중력':g<8?'화성에 가까운 중력':g<12?'지구에 가까운 중력':'강한 중력'}
+['mass','g'].forEach(id=>$(id).addEventListener('input',gravity));$('earth').addEventListener('click',()=>{$('g').value=9.8;gravity()});gravity();
+function matter(){const t=+$('temp').value;let state,icon,explain;if(t<=0){state='고체';icon='🧊';explain='물이 얼음으로 존재해요.'}else if(t<100){state='액체';icon='💧';explain='물이 액체 상태로 흐를 수 있어요.'}else{state='기체';icon='☁️';explain='물이 수증기로 변해요.'}$('tempOut').textContent=t+'°C';$('matterState').textContent=state;$('stateBig').textContent=state;$('matterIcon').textContent=icon;$('matterExplain').textContent=explain}
+$('temp').addEventListener('input',matter);matter();
+</script>
+</body></html>
