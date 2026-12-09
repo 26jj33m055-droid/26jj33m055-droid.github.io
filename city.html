@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10233b"><title>마이 시티 - 도시 건설 게임</title>
+<style>
+:root{color-scheme:dark;--bg:#101d30;--panel:#1b304a;--line:#385575;--mint:#73e3c1;--text:#f2f7ff;--muted:#b5c6da}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#315477,#101d30 60%);color:var(--text);font-family:system-ui,"Noto Sans KR",sans-serif}
+header{max-width:1200px;margin:auto;padding:22px 20px 10px}h1{margin:4px 0;font-size:clamp(1.8rem,4vw,2.8rem)}header p{margin:6px 0;color:var(--muted)}
+main{max-width:1200px;margin:auto;padding:12px 20px 30px}.hud{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}.stat,.tool{background:#1b304a;border:1px solid var(--line);border-radius:12px;padding:9px 14px}.stat b{color:var(--mint)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}.stage{position:relative;min-height:540px;height:min(68vh,720px);background:#8dc6b0;border:2px solid #486d7a;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px #0005}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas.dragging{cursor:grabbing}.zoom{position:absolute;right:12px;top:12px;display:grid;gap:7px}.zoom button{width:42px;height:42px;font-size:1.25rem}.side{background:#1b304a;border:1px solid var(--line);border-radius:18px;padding:15px;display:flex;flex-direction:column;gap:10px}.side h2{font-size:1.1rem;margin:0}.side p{color:var(--muted);font-size:.9rem;margin:0}.tool{width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;display:flex;align-items:center;gap:9px}.tool.active{border-color:var(--mint);background:#244b55;box-shadow:inset 0 0 0 1px var(--mint)}button{transition:filter .15s,transform .15s}button:hover{filter:brightness(1.15)}button:active{transform:scale(.98)}.action{background:#173e43;border-color:#4d9b8a}.selected{background:#10243a;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:72px}.selected strong{color:var(--mint)}.help{font-size:.82rem!important;line-height:1.55}.bottom{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-top:10px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}.stage{height:58vh;min-height:380px}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.side h2,.side p,.selected,.help{grid-column:1/-1}.tool{font-size:.9rem;padding:8px}.side .action{grid-column:1/-1}}
+</style></head>
+<body>
+<header><div style="color:#73e3c1;font-weight:800;letter-spacing:.12em;font-size:.78rem">BUILD · EXPLORE · GROW</div><h1>🏙️ 마이 시티</h1><p>나만의 도시를 만들고 마우스로 탐험해 보세요!</p></header>
+<main>
+<div class="hud"><div class="stat">💰 도시 자금 <b id="money">1,000</b></div><div class="stat">🏠 건물 <b id="count">0</b></div><div class="stat">🔎 확대 <b id="zoomLabel">100%</b></div></div>
+<div class="layout"><section><div class="stage"><canvas id="city" aria-label="마우스로 이동하고 확대할 수 있는 도시 건설 지도"></canvas><div class="zoom"><button id="plus" aria-label="확대">＋</button><button id="minus" aria-label="축소">－</button><button id="reset" aria-label="지도 초기화">⌂</button></div></div><div class="bottom"><span>🖱️ 드래그: 도시 이동 · 휠: 확대/축소 · 칸 클릭: 건설/선택</span><button class="tool action" id="collect">💵 세금 수입 +100</button></div></section>
+<aside class="side"><h2>🔨 건설 메뉴</h2><p>건설할 시설을 선택한 다음 빈 땅을 눌러 보세요.</p>
+<button class="tool active" data-type="select">👆 선택 / 살펴보기</button>
+<button class="tool" data-type="house">🏠 주택 <span style="margin-left:auto">100</span></button>
+<button class="tool" data-type="shop">🏪 상점 <span style="margin-left:auto">180</span></button>
+<button class="tool" data-type="tower">🏢 고층 빌딩 <span style="margin-left:auto">300</span></button>
+<button class="tool" data-type="park">🌳 공원 <span style="margin-left:auto">80</span></button>
+<button class="tool" data-type="road">🛣️ 도로 <span style="margin-left:auto">20</span></button>
+<div class="selected" id="info" aria-live="polite"><strong>도시에 오신 것을 환영해요!</strong><br><span class="help">건설 메뉴에서 건물을 골라 빈 땅을 클릭하세요.</span></div>
+<button class="tool action" id="clear">↩️ 선택한 칸 비우기</button>
+<p class="help">팁: 지도를 드래그해 둘러보고, 오른쪽 위 ＋/－ 버튼으로도 확대·축소할 수 있어요. 건물은 칸당 하나씩 지을 수 있습니다.</p>
+</aside></div></main>
+<script>
+(()=>{
+const canvas=document.getElementById('city'),ctx=canvas.getContext('2d');
+const N=13,tiles=Array.from({length:N},()=>Array(N).fill(null));
+const prices={house:100,shop:180,tower:300,park:80,road:20};
+const names={house:'주택',shop:'상점',tower:'고층 빌딩',park:'공원',road:'도로'};
+let money=1000,zoom=1,panX=0,panY=0,selected='select',focus=null,drag=null,dpr=1;
+const $=id=>document.getElementById(id);
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);draw()}
+function center(){return {x:canvas.width/2+panX*dpr,y:canvas.height*.48+panY*dpr}}
+function project(i,j){const c=center(),s=zoom*dpr*25;return {x:c.x+(i-j)*s,y:c.y+(i+j)*s*.5}}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2*dpr;ctx.stroke()}}
+function drawTile(i,j){const p=project(i,j),s=zoom*dpr*25;poly([{x:p.x,y:p.y},{x:p.x+s,y:p.y+s*.5},{x:p.x,y:p.y+s},{x:p.x-s,y:p.y+s*.5}],(i+j)%2?'#83bd8b':'#91c994','#689c78')}
+function building(i,j,type){const p=project(i,j),s=zoom*dpr*25;const x=p.x,y=p.y+s*.5;
+if(type==='road'){poly([{x:p.x,y:p.y+s*.12},{x:p.x+s*.76,y:p.y+s*.5},{x:p.x,y:p.y+s*.88},{x:p.x-s*.76,y:p.y+s*.5}],'#596b78','#d3dce0');ctx.strokeStyle='#f4d77b';ctx.setLineDash([5*dpr,5*dpr]);ctx.beginPath();ctx.moveTo(p.x-s*.55,y);ctx.lineTo(p.x+s*.55,y);ctx.stroke();ctx.setLineDash([]);return}
+if(type==='park'){poly([{x:p.x,y:p.y+s*.2},{x:p.x+s*.65,y:p.y+s*.5},{x:p.x,y:p.y+s*.82},{x:p.x-s*.65,y:p.y+s*.5}],'#4caa70','#31794e');ctx.font=(s*.7)+'px sans-serif';ctx.textAlign='center';ctx.fillText('🌳',p.x,y+s*.08);return}
+let w=s*.62,h=type==='tower'?s*1.75:type==='shop'?s*.72:s*.9;
+let top=p.y+s*.12,baseY=y+s*.24;
+const left=p.x-w/2,right=p.x+w/2;
+poly([{x:left, y:baseY},{x:p.x,y:baseY+s*.22},{x:p.x,y:top+h*.18},{x:left,y:top}],type==='house'?'#e9b86e':type==='shop'?'#e5a1a5':'#85a8c7','#4d6379');
+poly([{x:right,y:baseY},{x:p.x,y:baseY+s*.22},{x:p.x,y:top+h*.18},{x:right,y:top}],type==='house'?'#c78951':type==='shop'?'#c87b83':'#587da5','#4d6379');
+poly([{x:left,y:top},{x:p.x,y:top-s*.22},{x:right,y:top},{x:p.x,y:top+s*.22}],type==='house'?'#f4d18c':type==='shop'?'#f0c3a0':'#b6d5e8','#4d6379');
+ctx.font=(s*.33)+'px sans-serif';ctx.textAlign='center';ctx.fillText(type==='house'?'🏠':type==='shop'?'🏪':'🏢',p.x,top+h*.62);
+}
+function draw(){if(!ctx)return;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#8dc6b0';ctx.fillRect(0,0,canvas.width,canvas.height);
+for(let sum=0;sum<2*N-1;sum++)for(let i=0;i<N;i++){let j=sum-i;if(j>=0&&j<N)drawTile(i,j)}
+for(let sum=0;sum<2*N-1;sum++)for(let i=0;i<N;i++){let j=sum-i;if(j>=0&&j<N&&tiles[i][j])building(i,j,tiles[i][j])}
+if(focus){const p=project(focus.i,focus.j),s=zoom*dpr*25;poly([{x:p.x,y:p.y},{x:p.x+s,y:p.y+s*.5},{x:p.x,y:p.y+s},{x:p.x-s,y:p.y+s*.5}],'#ffffff22','#fff')}
+$('zoomLabel').textContent=Math.round(zoom*100)+'%';}
+function screenToTile(x,y){let best=null,dist=Infinity,s=zoom*dpr*25;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=project(i,j),dx=(x*dpr-p.x)/s,dy=(y*dpr-p.y)/(s*.5),d=Math.abs(dx+dy)+Math.abs(dx-dy);if(d<dist){dist=d;best={i,j}}}return dist<1.55?best:null}
+function setMoney(v){money=v;$('money').textContent=money.toLocaleString('ko-KR')}
+function setCount(){$('count').textContent=tiles.flat().filter(Boolean).length}
+function updateInfo(t){$('info').innerHTML=t}
+document.querySelectorAll('[data-type]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.type;document.querySelectorAll('[data-type]').forEach(x=>x.classList.toggle('active',x===b));updateInfo('<strong>'+ (selected==='select'?'살펴보기 모드':names[selected]+' 건설 모드')+'</strong><br><span class="help">'+(selected==='select'?'도시의 칸을 클릭해 시설을 살펴보세요.':'빈 땅을 클릭해 '+names[selected]+'을(를) 건설하세요.')+'</span>')}));
+function place(t){if(!focus)return;if(t==='select'){const b=tiles[focus.i][focus.j];updateInfo(b?'<strong>'+names[b]+'</strong><br><span class="help">위치: '+(focus.i+1)+', '+(focus.j+1)+'</span>':'<strong>빈 땅</strong><br><span class="help">건설할 시설을 선택해 보세요.</span>');return}
+if(tiles[focus.i][focus.j]){updateInfo('<strong>이미 건물이 있어요!</strong><br><span class="help">다른 빈 칸을 선택해 주세요.</span>');return}
+const cost=prices[t];if(money<cost){updateInfo('<strong>자금이 부족해요!</strong><br><span class="help">세금 수입 버튼을 눌러 자금을 모아 보세요.</span>');return}
+tiles[focus.i][focus.j]=t;setMoney(money-cost);setCount();updateInfo('<strong>'+names[t]+' 건설 완료!</strong><br><span class="help">건설 비용 '+cost+'을 사용했어요.</span>');draw()}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,px:panX,py:panY,moved:false};canvas.classList.add('dragging')});
+canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){panX=drag.px+dx;panY=drag.py+dy;draw()}});
+canvas.addEventListener('pointerup',e=>{if(!drag)return;const moved=drag.moved;drag=null;canvas.classList.remove('dragging');if(!moved){focus=screenToTile(e.clientX-canvas.getBoundingClientRect().left,e.clientY-canvas.getBoundingClientRect().top);if(focus){place(selected);draw()}}});
+canvas.addEventListener('pointercancel',()=>{drag=null;canvas.classList.remove('dragging')});
+function setZoom(z){zoom=Math.max(.55,Math.min(2.6,z));draw()}
+$('plus').onclick=()=>setZoom(zoom*1.2);$('minus').onclick=()=>setZoom(zoom/1.2);$('reset').onclick=()=>{zoom=1;panX=0;panY=0;focus=null;draw()};
+canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*(e.deltaY<0?1.12:.89))},{passive:false});
+$('collect').onclick=()=>{setMoney(money+100);updateInfo('<strong>세금 수입 +100!</strong><br><span class="help">도시 자금이 늘어났어요. 계속 발전시켜 보세요.</span>')};
+$('clear').onclick=()=>{if(!focus||!tiles[focus.i][focus.j]){updateInfo('<strong>비울 건물이 없어요.</strong>');return}const old=tiles[focus.i][focus.j];tiles[focus.i][focus.j]=null;setCount();updateInfo('<strong>'+names[old]+' 철거 완료</strong><br><span class="help">건설 비용은 환불되지 않아요.</span>');draw()};
+new ResizeObserver(resize).observe(canvas);resize();
+})();
+</script></body></html>
